@@ -206,6 +206,9 @@ label input[type=date],label input[type=time]{min-height:46px;text-align:left}
 .setrow .si .wai{width:42px!important;height:42px!important;margin:0;border-radius:12px;display:block}
 .tile .si .wai{width:40px!important;height:40px!important;margin:0;border-radius:12px;display:block}
 .si img{width:42px;height:42px}
+#sheet .box{max-height:min(92vh,calc(var(--vvh,100vh) - 16px))}
+#sheet.busca{align-items:flex-start;padding-top:calc(env(safe-area-inset-top) + 10px)}
+#sheet.busca .box{border-radius:20px;width:min(640px,calc(100% - 20px));padding-bottom:16px;height:auto}
 .li .wai,.chip2 .wai{width:18px;height:18px;vertical-align:-4px}
 .pwrap{max-width:460px;margin:0 auto;padding:8px 0 24px}
 .phero{text-align:center;padding:18px 0 10px}.phero h1{font-size:26px;margin:10px 0 4px}.phero p{margin:0 auto;max-width:340px;color:var(--mut);font-size:15px}
@@ -353,7 +356,7 @@ const I={
 let user,ref,S,D,sheet=null,tab='home',isAdmin=false,adminList=null,pend=0,timer,deferred;
 const blank=()=>({cfg:{nome:'',cor:'#1F5F6B',cor1:'#2F8F9D',fundo:6,foto:'',tema:'auto',zoom:100,tipos:['fab'],agenda:true,fin:true,modo:'completo',tour:{off:false,ag:false},equipe:[],msgRet:MSG_RET,msgNiver:MSG_NIV,onl:{on:false,slug:'',wa:'',step:30,antec:2,dias:30,srv:[],msg:'',alm:{ini:'12:00',fim:'13:00'},horario:{0:{on:false,ini:'09:00',fim:'13:00'},1:{on:true,ini:'09:00',fim:'18:00'},2:{on:true,ini:'09:00',fim:'18:00'},3:{on:true,ini:'09:00',fim:'18:00'},4:{on:true,ini:'09:00',fim:'18:00'},5:{on:true,ini:'09:00',fim:'18:00'},6:{on:true,ini:'09:00',fim:'13:00'}}},lemb:[60],push:false,msgConf:MSG_CONF,msgEnc:MSG_ENC,metaMes:0,horasMes:0,lucro:30,taxas:5,hora:20,atac:false,lucroAtac:15,arred:0,op:{usar:true,fat:0,itens:[]}},insumos:[],receitas:[],produtos:[],servicos:[],venda:{},atac:{},sim:{alvo:0,q:{}}});
 const fab=()=>S.cfg.tipos.includes('fab'), rev=()=>S.cfg.tipos.includes('rev'), serv=()=>S.cfg.tipos.includes('serv');
-const VER='32';
+const VER='35';
 const CATS={
  ali:['Alimentos e bebidas','Bolos, doces, salgados, marmitas',I.cake,['fab']],
  bel:['Beleza e estética','Unhas, cílios, sobrancelhas, estética',I.smile,['serv']],
@@ -426,8 +429,10 @@ async function getData(id){
   const s=await getDoc(dref(id));if(!s.exists())return null;
   const d=s.data();lsSet(id,d.v||want||0,d);return d;
 }
+const LASTW={};
 async function putData(id,payload,force){
-  const v=Date.now(),k=vk(id);
+  const v=Date.now(),k=vk(id),sig=JSON.stringify(payload);
+  if(!force&&LASTW[k]===sig)return;
   try{
     await runTransaction(db,async tx=>{
       const s=await tx.get(ref),cur=((s.data()||{}).ver||{})[k]||0;
@@ -439,7 +444,7 @@ async function putData(id,payload,force){
     if(confirm('Estes dados foram alterados em outro aparelho. Toque em OK para manter as SUAS alterações (elas substituem as de lá) ou em Cancelar para baixar a versão mais nova.'))return putData(id,payload,true);
     lsClear();setTimeout(()=>load(true),50);return;
   }
-  VMAP[k]=v;lsSet(id,v,{...payload,v});
+  VMAP[k]=v;LASTW[k]=sig;lsSet(id,v,{...payload,v});
 }
 const PEND={},TM={};
 function sched(k,fn,ms){PEND[k]=fn;clearTimeout(TM[k]);TM[k]=setTimeout(()=>run(k),ms)}
@@ -448,9 +453,9 @@ const flushAll=()=>Promise.all(Object.keys(PEND).map(run));
 const ensureMonth=m=>AGP[m]||(AGP[m]=(async()=>{let it=[];try{const d=await getData('ag-'+m);it=d?(d.itens||[]):[]}catch(e){toast('Não foi possível carregar a agenda')}AG[m]={itens:it}})());
 const ensureCli=()=>cliP||(cliP=(async()=>{let l=[];try{const d=await getData('clientes');l=d?(d.lista||[]):[]}catch(e){toast('Não foi possível carregar os clientes')}CLI=l})());
 const ensureFot=()=>fotP||(fotP=(async()=>{try{const d=await getData('fotos');FOT=d?(d.map||{}):{}}catch(e){toast('Não foi possível carregar as fotos')}fotL=true})());
-function agSave(m){dirty=true;toast('Salvando…');pubDirty();sched('ag-'+m,async()=>{try{await putData('ag-'+m,{itens:AG[m].itens});toast('Salvo ✓')}catch(e){toast('Erro ao salvar: '+e.code)}},2500)}
-function cliSave(){dirty=true;sched('cli',async()=>{try{await putData('clientes',{lista:CLI})}catch(e){toast('Erro ao salvar clientes: '+e.code)}},2500)}
-function fotSave(){dirty=true;sched('fot',async()=>{try{await putData('fotos',{map:FOT})}catch(e){toast('Erro ao salvar fotos: '+e.code)}},4000)}
+function agSave(m){dirty=true;toast('Salvando…');pubDirty();sched('ag-'+m,async()=>{try{await putData('ag-'+m,{itens:AG[m].itens});toast('Salvo ✓')}catch(e){toast('Erro ao salvar: '+e.code)}},6000)}
+function cliSave(){dirty=true;sched('cli',async()=>{try{await putData('clientes',{lista:CLI})}catch(e){toast('Erro ao salvar clientes: '+e.code)}},6000)}
+function fotSave(){dirty=true;sched('fot',async()=>{try{await putData('fotos',{map:FOT})}catch(e){toast('Erro ao salvar fotos: '+e.code)}},8000)}
 async function backup(){
   await ensureCli();await ensureFot();
   const b=new Blob([JSON.stringify({app:'Cavy Price',exportado:new Date().toISOString(),catalogo:S,clientes:CLI,fotos:FOT,agenda:Object.fromEntries(Object.entries(AG).map(([m,v])=>[m,v.itens]))},null,1)],{type:'application/json'});
@@ -465,7 +470,7 @@ const CATOUT_N=['Insumos e materiais','Embalagens','Aluguel','Contas (luz, água
 const CATOUT_P=['Moradia','Mercado','Transporte','Saúde','Lazer','Educação','Cartão e dívidas','Outros'];
 let FIN={},FINP={},finMes=today().slice(0,7),finEsc='tudo',cfgPage='';
 const ensureFin=m=>FINP[m]||(FINP[m]=(async()=>{let l=[];try{const d=await getData('fin-'+m);l=d?(d.lanc||[]):[]}catch(e){toast('Não foi possível carregar o caixa')}FIN[m]={lanc:l}})());
-function finSave(m){dirty=true;toast('Salvando…');sched('fin-'+m,async()=>{try{await putData('fin-'+m,{lanc:FIN[m].lanc});toast('Salvo ✓')}catch(e){toast('Erro ao salvar: '+e.code)}},2500)}
+function finSave(m){dirty=true;toast('Salvando…');sched('fin-'+m,async()=>{try{await putData('fin-'+m,{lanc:FIN[m].lanc});toast('Salvo ✓')}catch(e){toast('Erro ao salvar: '+e.code)}},6000)}
 const hmAdd=(h,dur)=>{const [a,b]=h.split(':').map(Number),x=a*60+b+dur;return pad(Math.floor(x/60)%24)+':'+pad(x%60)};
 let SOL=[],solL=false;
 const solHtml=()=>SOL.length?`<div class="card" style="border-color:var(--c);margin-top:10px"><h3>Pedidos de horário (${SOL.length})</h3>${SOL.map(s=>`<div class="li" style="margin-bottom:8px"><div class="inf"><b>${esc(s.nome)}</b><span>${esc(s.srvNome||'')}</span><span class="mut">${fdata(s.d)} às ${s.h}</span>${s.obs?`<span class="mut" style="font-size:13px">${esc(s.obs)}</span>`:''}</div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn sm" data-act="solOk" data-id="${s.id}">Aceitar</button><button class="btn sm sec" data-act="solNo" data-id="${s.id}">Recusar</button></div></div>`).join('')}</div>`:'';
@@ -490,6 +495,7 @@ async function publishPub(show){
     for(const m of ms)await ensureMonth(m);
     const busy={},t0=today();for(const m of ms)(AG[m]?.itens||[]).forEach(a=>{if(atv(a)&&a.tipo!=='enc'&&a.h&&a.d>=t0)(busy[a.d]=busy[a.d]||[]).push(a.h+'-'+hmAdd(a.h,a.dur||0))});
     await setDoc(doc(db,'pub',o.slug),JSON.parse(JSON.stringify({uid:user.uid,on:true,ate:(isAdmin?0:acc.plano==='trial'?acc.trialEnd:(acc.pagoAte||0)),nome:S.cfg.nome||'',wa:o.wa||PERF.wpp||'',cor1:S.cfg.cor1,cor:S.cfg.cor,msg:o.msg||'',step:o.step||30,antec:o.antec||0,dias:o.dias||30,horario:o.horario,alm:o.alm,cap:Math.max(1,S.cfg.equipe.filter(p=>p.nome).length),servicos:S.servicos.filter(s=>o.srv.includes(s.id)).map(s=>({id:s.id,nome:s.nome,dur:svcMin(s),preco:S.venda[s.id]||0})),busy,upd:Date.now()})));
+    try{localStorage.setItem('cp_pa_'+user.uid,String(isAdmin?0:acc.plano==='trial'?acc.trialEnd:(acc.pagoAte||0)))}catch(e){}
     if(show)toast('Link publicado ✓');
   }catch(e){toast(e.code==='permission-denied'?'Sem permissão: esse nome pode já estar em uso (escolha outro) ou as regras do Firestore não foram publicadas.':'Erro ao publicar: '+(e.code||e.message))}
 }
@@ -523,7 +529,7 @@ function renderPub(){
   el.innerHTML=`<div class="pwrap"><div class="phero"><div class="pav">${esc(ini)}</div><h1>${esc(P.nome||'Agende seu horário')}</h1><p>${esc(P.msg||'Escolha o serviço, o dia e o horário. A confirmação vem pelo WhatsApp.')}</p></div>
 <div class="pcard">${st(1)}<b>Serviço</b></div><div class="plist">${(P.servicos||[]).map(s=>`<button class="psrv ${pSel&&pSel.id===s.id?'on':''}" data-pub="srv" data-v="${s.id}"><span><b>${esc(s.nome)}</b><small>Duração: ${fdur(s.dur)}</small></span><span class="pp">${s.preco>0?fm(s.preco):''}</span></button>`).join('')||'<p class="hint" style="margin:0">Nenhum serviço disponível.</p>'}</div>
 ${pSel?`<div class="pcard">${st(2)}<b>Dia</b></div><div class="pdays">${days.map(([s,d])=>`<button class="pday ${pDia===s?'on':''}" data-pub="dia" data-v="${s}"><small>${d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString('pt-BR',{month:'short'}).replace('.','')}</small></button>`).join('')||'<p class="hint" style="margin:0">Sem horários livres nos próximos dias.</p>'}</div>`:''}
-${pSel&&pDia?`<div class="pcard">${st(3)}<b>Horário</b></div><p class="hint" style="margin:0 0 8px">Cada horário já considera os ${fdur(pSel.dur)} do serviço.</p><div class="pslots">${sl.map(h=>`<button class="pslot ${pHora===h?'on':''}" data-pub="hora" data-v="${h}">${h}</button>`).join('')}</div></div>`:''}
+${pSel&&pDia?`<div class="pcard">${st(3)}<b>Horário</b></div><div class="pslots">${sl.map(h=>`<button class="pslot ${pHora===h?'on':''}" data-pub="hora" data-v="${h}">${h}</button>`).join('')}</div></div>`:''}
 ${pSel&&pDia&&pHora?`<div class="pcard">${st(4)}<b>Seus dados</b></div><div class="psum"><b>${esc(pSel.nome)}</b><span>${fdata(pDia)} · ${pHora} às ${endH(pHora)}</span></div><label>Seu nome<input id="pNome" type="text" autocomplete="name"></label><label>Seu WhatsApp (com DDD)<input id="pTel" type="tel" autocomplete="tel"></label><label>Observação (opcional)<input id="pObs" type="text" maxlength="200"></label><input id="pHp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px"><button class="btn full" data-pub="send" style="margin-top:0">Pedir este horário</button><p class="hint" style="margin:8px 0 0">O pedido vai para ${esc(P.nome||'o profissional')}, que confirma pelo WhatsApp.</p>`:''}
 <p class="hint" style="text-align:center">Feito com Cavy Price</p></div>`;
 }
@@ -971,7 +977,7 @@ async function load(force){
   if(!old.tipos)S.cfg.tipos=({fab:['fab'],rev:['rev'],ambos:['fab','rev']})[old.tipo]||['fab'];
   S.cfg.op=Object.assign({usar:true,fat:0,itens:[]},S.cfg.op);S.servicos=S.servicos||[];S.atac=S.atac||{};S.sim=Object.assign({alvo:0,q:{}},S.sim);S.sim.q=S.sim.q||{};
   if(isAdmin)await loadAdm();
-  if(S.cfg.onl&&S.cfg.onl.on)setTimeout(()=>publishPub(),4000);
+  if(S.cfg.onl&&S.cfg.onl.on){let pa='';try{pa=localStorage.getItem('cp_pa_'+user.uid)}catch(e){}const nv=String(isAdmin?0:acc.plano==='trial'?acc.trialEnd:(acc.pagoAte||0));if(pa!==nv)setTimeout(()=>publishPub(),4000)}
   const mig=[...S.receitas,...S.produtos,...S.servicos].filter(x=>typeof x.foto==='string'&&x.foto);
   if(mig.length){await ensureFot();mig.forEach(x=>{FOT[x.id]=x.foto;delete x.foto});try{await putData('fotos',{map:FOT});await putData('catalogo',{data:S})}catch(e){toast('Erro ao mover as fotos')}}
   tab='home';sheet=null;adminList=null;
@@ -982,7 +988,7 @@ async function load(force){
 }
 
 let dirty=false;
-function save(){dirty=true;toast('Salvando…');sched('cat',async()=>{try{await putData('catalogo',{data:S});toast('Salvo ✓')}catch(e){toast('Erro ao salvar: '+e.code)}},4000)}
+function save(){dirty=true;toast('Salvando…');sched('cat',async()=>{try{await putData('catalogo',{data:S});toast('Salvo ✓')}catch(e){toast('Erro ao salvar: '+e.code)}},6000)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushAll()});
 window.addEventListener('pagehide',()=>{flushAll()});
 let tt;function toast(m){const e=$('#st');e.textContent=m;e.classList.remove('hide');clearTimeout(tt);tt=setTimeout(()=>e.classList.add('hide'),2000)}
@@ -1145,7 +1151,7 @@ ${adv()?'<button class="btn sec full" data-act="goSim">Simulador de vendas do m�
 
 let EST=null,ESTP=null,estF='todos';
 const ensureEst=()=>ESTP||(ESTP=(async()=>{let l=[];try{const d=await getData('estmov');l=d?(d.lista||[]):[]}catch(e){toast('Não foi possível carregar o histórico do estoque')}EST={lista:l}})());
-function estSave(){dirty=true;sched('est',async()=>{try{await putData('estmov',{lista:EST.lista})}catch(e){toast('Erro ao salvar estoque: '+e.code)}},2500)}
+function estSave(){dirty=true;sched('est',async()=>{try{await putData('estmov',{lista:EST.lista})}catch(e){toast('Erro ao salvar estoque: '+e.code)}},6000)}
 const fq=n=>+(+n||0).toFixed(2);
 function estItems(){return [...S.insumos.map((p,i)=>({kind:'ins',i,p,u:p.u,cu:p.qtd>0?p.preco/p.qtd:0,emb:!!p.emb})),...(rev()?S.produtos.map((p,i)=>({kind:'prod',i,p,u:'un',cu:costP(p),emb:false})):[])].map(x=>({...x,nome:x.p.nome,ctl:x.p.est!=null&&x.p.est!==''&&!isNaN(x.p.est),est:+x.p.est||0,min:+x.p.min||0}))}
 const estItem=(k,i)=>estItems().find(x=>x.kind===k&&x.i===i);
@@ -1339,7 +1345,7 @@ const opt=(arr,v)=>arr.map(u=>`<option ${u===v?'selected':''}>${u}</option>`).jo
 function renderSheet(){
   const el=$('#sheet');
   if(!sheet){el.classList.add('hide');el.innerHTML='';document.body.classList.remove('lock');return}
-  const prev=el.querySelector('.box')?.scrollTop||0,k=sheet.k,edit=sheet.i>=0;let b='',foot='';
+  const prev=el.querySelector('.box')?.scrollTop||0,k=sheet.k,edit=sheet.i>=0;let b='',foot='';el.classList.toggle('busca',k==='busca');setTimeout(vvFit,0);
   if(k==='tabela')return renderTabSheet();
   if(k==='legal'){
     el.innerHTML=`<div class="box"><h2>${D.v==='termos'?'Termos de Uso':'Política de Privacidade'}</h2><div class="seg"><button data-act="legalT" data-v="termos" class="${D.v==='termos'?'on':''}">Termos de Uso</button><button data-act="legalT" data-v="priv" class="${D.v==='priv'?'on':''}">Privacidade</button></div><div class="legal">${legalHtml(D.v)}</div><div class="foot"><button class="btn" data-act="cancel">Fechar</button></div></div>`;
@@ -1879,6 +1885,14 @@ document.addEventListener('click',async e=>{
   save();render();
 });
 
+function vvFit(){
+  const v=window.visualViewport,s=$('#sheet');if(!v||!s)return;
+  const kb=window.innerHeight-v.height>80;
+  document.documentElement.style.setProperty('--vvh',(kb?v.height:window.innerHeight)+'px');
+  if(kb&&!s.classList.contains('hide')){s.style.height=v.height+'px';s.style.bottom='auto';s.style.top=v.offsetTop+'px'}
+  else{s.style.height='';s.style.bottom='';s.style.top=''}
+}
+if(window.visualViewport){visualViewport.addEventListener('resize',vvFit);visualViewport.addEventListener('scroll',vvFit)}
 /* ---------- Atualização automática ---------- */
 async function checkVer(){
   if(!S||sheet||dirty)return;
