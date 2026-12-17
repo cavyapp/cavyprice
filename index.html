@@ -353,7 +353,7 @@ h2 em,.dh em,.box h2 em{font-family:var(--serif);font-style:italic;font-weight:4
 :root[data-dark="1"] .dh{color:#fff}
 
 /* ---- v60 ---- */
-.icw{overflow:hidden}.icw .wai{transform:scale(1.22) translate(3.5%,-3.5%)}
+.icw{overflow:hidden}.icw .wai{transform:scale(1.1)}
 /* ---- v51 ---- */
 .gtop{display:flex;align-items:center;justify-content:space-between;margin:2px 0 6px}
 .gdate{font-size:11px;letter-spacing:.14em;font-weight:800;text-transform:uppercase;color:var(--c2)}
@@ -490,7 +490,7 @@ const I={
 let user,ref,S,D,sheet=null,tab='home',isAdmin=false,adminList=null,pend=0,timer,deferred;
 const blank=()=>({conc:{},cfg:{app:{on:false,taxa:0},nome:'',cor:'#1F5F6B',cor1:'#2F8F9D',fundo:6,foto:'',tema:'auto',zoom:100,tipos:['fab'],agenda:true,fin:true,modo:'completo',tour:{off:false,ag:false},equipe:[],msgRet:MSG_RET,msgNiver:MSG_NIV,onl:{on:false,slug:'',bloq:[],bf:{d1:'',d2:'',a:'',b:''},wa:'',step:30,antec:2,dias:30,srv:[],msg:'',alm:{ini:'12:00',fim:'13:00'},horario:{0:{on:false,ini:'09:00',fim:'13:00'},1:{on:true,ini:'09:00',fim:'18:00'},2:{on:true,ini:'09:00',fim:'18:00'},3:{on:true,ini:'09:00',fim:'18:00'},4:{on:true,ini:'09:00',fim:'18:00'},5:{on:true,ini:'09:00',fim:'18:00'},6:{on:true,ini:'09:00',fim:'13:00'}}},lemb:[60],push:false,msgConf:MSG_CONF,msgEnc:MSG_ENC,metaMes:0,horasMes:0,lucro:30,taxas:5,hora:20,atac:false,lucroAtac:15,arred:0,op:{usar:true,fat:0,itens:[]}},insumos:[],receitas:[],produtos:[],servicos:[],venda:{},atac:{},hc:{},sim:{alvo:0,q:{}}});
 const fab=()=>S.cfg.tipos.includes('fab'), rev=()=>S.cfg.tipos.includes('rev'), serv=()=>S.cfg.tipos.includes('serv');
-const VER='63';
+const VER='64';
 const CATS={
  ali:['Alimentos e bebidas','Bolos, doces, salgados, marmitas',I.cake,['fab']],
  bel:['Beleza e estética','Unhas, cílios, sobrancelhas, estética',I.smile,['serv']],
