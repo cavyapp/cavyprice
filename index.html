@@ -488,9 +488,9 @@ const I={
 };
 
 let user,ref,S,D,sheet=null,tab='home',isAdmin=false,adminList=null,pend=0,timer,deferred;
-const blank=()=>({conc:{},cfg:{app:{on:false,taxa:0},nome:'',cor:'#1F5F6B',cor1:'#2F8F9D',fundo:6,foto:'',tema:'auto',zoom:100,tipos:['fab'],agenda:true,fin:true,modo:'completo',tour:{off:false,ag:false},equipe:[],msgRet:MSG_RET,msgNiver:MSG_NIV,onl:{on:false,slug:'',wa:'',step:30,antec:2,dias:30,srv:[],msg:'',alm:{ini:'12:00',fim:'13:00'},horario:{0:{on:false,ini:'09:00',fim:'13:00'},1:{on:true,ini:'09:00',fim:'18:00'},2:{on:true,ini:'09:00',fim:'18:00'},3:{on:true,ini:'09:00',fim:'18:00'},4:{on:true,ini:'09:00',fim:'18:00'},5:{on:true,ini:'09:00',fim:'18:00'},6:{on:true,ini:'09:00',fim:'13:00'}}},lemb:[60],push:false,msgConf:MSG_CONF,msgEnc:MSG_ENC,metaMes:0,horasMes:0,lucro:30,taxas:5,hora:20,atac:false,lucroAtac:15,arred:0,op:{usar:true,fat:0,itens:[]}},insumos:[],receitas:[],produtos:[],servicos:[],venda:{},atac:{},hc:{},sim:{alvo:0,q:{}}});
+const blank=()=>({conc:{},cfg:{app:{on:false,taxa:0},nome:'',cor:'#1F5F6B',cor1:'#2F8F9D',fundo:6,foto:'',tema:'auto',zoom:100,tipos:['fab'],agenda:true,fin:true,modo:'completo',tour:{off:false,ag:false},equipe:[],msgRet:MSG_RET,msgNiver:MSG_NIV,onl:{on:false,slug:'',bloq:[],bf:{d1:'',d2:'',a:'',b:''},wa:'',step:30,antec:2,dias:30,srv:[],msg:'',alm:{ini:'12:00',fim:'13:00'},horario:{0:{on:false,ini:'09:00',fim:'13:00'},1:{on:true,ini:'09:00',fim:'18:00'},2:{on:true,ini:'09:00',fim:'18:00'},3:{on:true,ini:'09:00',fim:'18:00'},4:{on:true,ini:'09:00',fim:'18:00'},5:{on:true,ini:'09:00',fim:'18:00'},6:{on:true,ini:'09:00',fim:'13:00'}}},lemb:[60],push:false,msgConf:MSG_CONF,msgEnc:MSG_ENC,metaMes:0,horasMes:0,lucro:30,taxas:5,hora:20,atac:false,lucroAtac:15,arred:0,op:{usar:true,fat:0,itens:[]}},insumos:[],receitas:[],produtos:[],servicos:[],venda:{},atac:{},hc:{},sim:{alvo:0,q:{}}});
 const fab=()=>S.cfg.tipos.includes('fab'), rev=()=>S.cfg.tipos.includes('rev'), serv=()=>S.cfg.tipos.includes('serv');
-const VER='61';
+const VER='62';
 const CATS={
  ali:['Alimentos e bebidas','Bolos, doces, salgados, marmitas',I.cake,['fab']],
  bel:['Beleza e estética','Unhas, cílios, sobrancelhas, estética',I.smile,['serv']],
@@ -636,8 +636,9 @@ const ensureFin=m=>FINP[m]||(FINP[m]=(async()=>{let l=[];try{const d=await getDa
 function finSave(m){dirty=true;toast('Salvando…');sched('fin-'+m,async()=>{try{await putData('fin-'+m,{lanc:FIN[m].lanc});toast('Salvo ✓')}catch(e){toast('Erro ao salvar: '+e.code)}},6000)}
 const hmAdd=(h,dur)=>{const [a,b]=h.split(':').map(Number),x=a*60+b+dur;return pad(Math.floor(x/60)%24)+':'+pad(x%60)};
 let SOL=[],solL=false;
-const solHtml=()=>SOL.length?`<div class="card" style="border-color:var(--c);margin-top:10px"><h3>Pedidos de horário (${SOL.length})</h3>${SOL.map(s=>`<div class="li" style="margin-bottom:8px"><div class="inf"><b>${esc(s.nome)}</b><span>${esc(s.srvNome||'')}</span><span class="mut">${fdata(s.d)} às ${s.h}</span>${s.obs?`<span class="mut" style="font-size:13px">${esc(s.obs)}</span>`:''}</div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn sm" data-act="solOk" data-id="${s.id}">Aceitar</button><button class="btn sm sec" data-act="solNo" data-id="${s.id}">Recusar</button></div></div>`).join('')}</div>`:'';
-let solUn=null;
+const solHtml=()=>SOL.length?`<div class="card" style="border-color:var(--c);margin-top:10px"><h3>Pedidos de horário (${SOL.length})</h3>${SOL.map(s=>`<div class="li" style="margin-bottom:8px"><div class="inf"><b>${esc(s.nome)}</b><span>${esc(s.srvNome||'')}</span><span class="mut">${fdata(s.d)} às ${s.h}</span>${s.obs?`<span class="mut" style="font-size:13px">${esc(s.obs)}</span>`:''}</div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn sm" data-act="solOk" data-id="${s.id}">Aceitar</button><button class="btn sm sec" data-act="solNo" data-id="${s.id}">Recusar</button><button class="btn sm sec" data-act="solBlock" data-id="${s.id}">Bloquear</button></div></div>`).join('')}</div>`:'';
+let solUn=null,BLOQ=null,bloqL=false;
+async function loadBloq(){if(bloqL)return;bloqL=true;try{const q=await getDocs(query(collection(db,'bloq'),where('uid','==',user.uid)));BLOQ=q.docs.map(d=>({id:d.id,...d.data()}))}catch(e){BLOQ=[]}bloqL=false;if(cfgPage==='onl')render()}
 function loadSol(){
   if(solUn)return Promise.resolve();
   return new Promise(res=>{let first=true;
@@ -657,7 +658,7 @@ async function publishPub(show){
     const ms=new Set();for(let i=0;i<=o.dias;i+=7)ms.add(ymdOf(new Date(Date.now()+i*864e5)).slice(0,7));ms.add(ymdOf(new Date(Date.now()+o.dias*864e5)).slice(0,7));
     for(const m of ms)await ensureMonth(m);
     const busy={},t0=today();for(const m of ms)(AG[m]?.itens||[]).forEach(a=>{if(atv(a)&&a.tipo!=='enc'&&a.h&&a.d>=t0)(busy[a.d]=busy[a.d]||[]).push(a.h+'-'+hmAdd(a.h,a.dur||0))});
-    await setDoc(doc(db,'pub',o.slug),JSON.parse(JSON.stringify({uid:user.uid,on:true,ate:(isAdmin?0:acc.plano==='trial'?acc.trialEnd:(acc.pagoAte||0)),nome:S.cfg.nome||'',wa:o.wa||PERF.wpp||'',cor1:S.cfg.cor1,cor:S.cfg.cor,msg:o.msg||'',doc:!!o.doc,step:o.step||30,antec:o.antec||0,dias:o.dias||30,horario:o.horario,alm:o.alm,cap:Math.max(1,S.cfg.equipe.filter(p=>p.nome).length),servicos:S.servicos.filter(s=>o.srv.includes(s.id)).map(s=>({id:s.id,nome:s.nome,dur:svcMin(s),preco:S.venda[s.id]||0})),busy,upd:Date.now()})));
+    await setDoc(doc(db,'pub',o.slug),JSON.parse(JSON.stringify({uid:user.uid,on:true,ate:(isAdmin?0:acc.plano==='trial'?acc.trialEnd:(acc.pagoAte||0)),nome:S.cfg.nome||'',wa:o.wa||PERF.wpp||'',cor1:S.cfg.cor1,cor:S.cfg.cor,msg:o.msg||'',doc:!!o.doc,step:o.step||30,antec:o.antec||0,dias:o.dias||30,horario:o.horario,alm:o.alm,cap:Math.max(1,S.cfg.equipe.filter(p=>p.nome).length),servicos:S.servicos.filter(s=>o.srv.includes(s.id)).map(s=>({id:s.id,nome:s.nome,dur:svcMin(s),preco:S.venda[s.id]||0})),busy,bloq:(o.bloq||[]).filter(x=>(x.d2||x.d1)>=today()).slice(0,60),upd:Date.now()})));
     try{localStorage.setItem('cp_pa_'+user.uid,String(isAdmin?0:acc.plano==='trial'?acc.trialEnd:(acc.pagoAte||0)))}catch(e){}
     if(show)toast('Link publicado ✓');
   }catch(e){toast(e.code==='permission-denied'?'Sem permissão: esse nome pode já estar em uso (escolha outro) ou as regras do Firestore não foram publicadas.':'Erro ao publicar: '+(e.code||e.message))}
@@ -670,17 +671,21 @@ function slotsFor(P,date,dur){
   const toM=s=>{const [a,b]=s.split(':').map(Number);return a*60+b},fm2=m=>pad(Math.floor(m/60))+':'+pad(m%60),out=[],minT=Date.now()+(P.antec||0)*3600e3,al=P.alm&&P.alm.ini&&P.alm.fim?[toM(P.alm.ini),toM(P.alm.fim)]:null;
   for(let m=toM(h.ini);m+dur<=toM(h.fim);m+=P.step||30){
     if(al&&m<al[1]&&m+dur>al[0])continue;
+    if((P.bloq||[]).some(x=>date>=x.d1&&date<=(x.d2||x.d1)&&(!x.a||!x.b||(toM(x.a)<m+dur&&m<toM(x.b)))))continue;
     if(new Date(date+'T'+fm2(m)).getTime()<minT)continue;
-    if(((P.busy||{})[date]||[]).map(x=>Array.isArray(x)?x:String(x).split('-')).filter(([a,b])=>toM(a)<m+dur&&m<toM(b)).length>=(P.cap||1))continue;
+    if([...((P.busy||{})[date]||[]),...((P.hold||{})[date]||[])].map(x=>Array.isArray(x)?x:String(x).split('-')).filter(([a,b])=>toM(a)<m+dur&&m<toM(b)).length>=(P.cap||1))continue;
     out.push(fm2(m));
   }
   return out;
 }
+const HOLD_MS=12*36e5;
+const thOf=async(slug,tel)=>{let d=String(tel||'').replace(/\D/g,'');if(d.length>11&&d.startsWith('55'))d=d.slice(2);const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(slug+'|'+d));return [...new Uint8Array(b)].slice(0,3).map(x=>x.toString(16).padStart(2,'0')).join('')};
+async function loadHolds(){try{const q=await getDocs(query(collection(db,'reservas'),where('slug','==',PP.slug)));const now=Date.now(),H={},L=[];q.docs.forEach(d=>{const x=d.data(),tm=x.t&&x.t.toMillis?x.t.toMillis():now;if(now-tm>HOLD_MS)return;L.push({id:d.id,...x,tm});(H[x.d]=H[x.d]||[]).push(x.h+'-'+hmAdd(x.h,x.dur||0))});PP.hold=H;PP.holds=L}catch(e){PP.hold=PP.hold||{};PP.holds=PP.holds||[]}}
 function pubMsg(m){$('#pubc').innerHTML=`<div class="empty" style="padding-top:60px">${esc(m)}</div>`;show('vPub')}
 async function bootPub(slug){
   try{const s=await getDoc(doc(db,'pub',slug));if(!s.exists()||!s.data().on||(s.data().ate&&s.data().ate<Date.now()))return pubMsg('Este link de agendamento não está disponível no momento.');PP=s.data();PP.slug=slug;const R=document.documentElement;R.style.setProperty('--c',PP.cor||'#1F5F6B');R.style.setProperty('--c2',PP.cor1||'#2F8F9D')}
   catch(e){return pubMsg('Não foi possível carregar. Tente novamente em instantes.')}
-  renderPub();show('vPub');
+  await loadHolds();renderPub();show('vPub');
 }
 const fdur=m=>m<60?m+' min':(m%60?Math.floor(m/60)+' h '+m%60+' min':Math.floor(m/60)+(m===60?' hora':' horas'));
 function renderPub(){
@@ -699,15 +704,23 @@ ${pSel&&pDia&&pHora?`<div class="pcard">${st(4)}<b>Seus dados</b></div><div clas
 async function pubClick(b){
   const w=b.dataset.pub,v=b.dataset.v;
   if(w==='srv'){pSel=PP.servicos.find(s=>s.id===v);pDia='';pHora='';return renderPub()}
-  if(w==='dia'){pDia=v;pHora='';return renderPub()}
+  if(w==='dia'){pDia=v;pHora='';await loadHolds();return renderPub()}
   if(w==='hora'){pHora=v;return renderPub()}
   if(w==='send'){
     const nome=$('#pNome').value.trim(),tel=$('#pTel').value.replace(/\D/g,''),obs=$('#pObs').value.trim().slice(0,200);
     if($('#pHp').value)return;
-    if(nome.length<2)return toast('Informe seu nome');if(tel.length<10)return toast('Informe o WhatsApp com DDD');const doc=PP.doc&&$('#pDoc')?dgt($('#pDoc').value).slice(0,14):'';if(doc&&doc.length!==11&&doc.length!==14)return toast('Confira o CPF (11 números) ou CNPJ (14 números)');
+    if(nome.length<2)return toast('Informe seu nome');if(tel.length<10)return toast('Informe o WhatsApp com DDD');const dcm=PP.doc&&$('#pDoc')?dgt($('#pDoc').value).slice(0,14):'';if(dcm&&dcm.length!==11&&dcm.length!==14)return toast('Confira o CPF (11 números) ou CNPJ (14 números)');
     let last=0;try{last=+localStorage.getItem('cp_sol')||0}catch(e){}
     if(Date.now()-last<60000)return toast('Aguarde um instante para enviar outro pedido');
-    try{await addDoc(collection(db,'solicitacoes'),{uid:PP.uid,slug:PP.slug,nome:nome.slice(0,80),tel:tel.slice(0,20),srv:pSel.id,srvNome:pSel.nome,dur:pSel.dur,d:pDia,h:pHora,obs,...(doc?{doc}:{}),t:serverTimestamp()});try{localStorage.setItem('cp_sol',String(Date.now()))}catch(e){}if(PUSH_URL)fetch(PUSH_URL+'/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:PP.slug}),keepalive:true}).catch(()=>{});pDone=true;renderPub()}
+    try{
+      const th=await thOf(PP.slug,tel);await loadHolds();
+      if((PP.holds||[]).filter(x=>x.th===th).length>=2)return toast('Você já tem 2 pedidos aguardando. Espere a resposta antes de pedir outro.',4500);
+      const cap=Math.max(1,Math.min(9,PP.cap||1)),base=PP.slug+'_'+pDia+'_'+pHora.replace(':','')+'_';let hid='';
+      for(let n=1;n<=cap&&!hid;n++){const id=base+n;if((PP.holds||[]).some(x=>x.id===id))continue;try{await setDoc(doc(db,'reservas',id),{slug:PP.slug,d:pDia,h:pHora,dur:pSel.dur||60,th,t:serverTimestamp()});hid=id}catch(e){}}
+      if(!hid){toast('Esse horário acabou de ser pedido por outra pessoa. Escolha outro.',4500);pHora='';await loadHolds();return renderPub()}
+      try{await addDoc(collection(db,'solicitacoes'),{uid:PP.uid,slug:PP.slug,nome:nome.slice(0,80),tel:tel.slice(0,20),srv:pSel.id,srvNome:pSel.nome,dur:pSel.dur,d:pDia,h:pHora,obs,hid,th,...(dcm?{doc:dcm}:{}),t:serverTimestamp()})}
+      catch(e){try{await deleteDoc(doc(db,'reservas',hid))}catch(_){}throw e}
+      try{localStorage.setItem('cp_sol',String(Date.now()))}catch(e){}if(PUSH_URL)fetch(PUSH_URL+'/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:PP.slug}),keepalive:true}).catch(()=>{});pDone=true;renderPub()}
     catch(e){toast('Não foi possível enviar. Tente de novo.')}
   }
 }
@@ -977,7 +990,7 @@ async function agCommit(){
   const m=A.d.slice(0,7);await ensureMonth(m);
   if(sheet.old&&sheet.old!==m){AG[sheet.old].itens=AG[sheet.old].itens.filter(x=>x.id!==A.id);agSave(sheet.old)}
   const L=AG[m].itens,i=L.findIndex(x=>x.id===A.id);i>=0?L[i]=A:L.push(A);agSave(m);
-  if(!S.cfg.tour.ag){S.cfg.tour.ag=true;save()}agMes=m;agDia=A.d;syncRem(A);syncFin(A,sheet.prev);if(sheet.sol){deleteDoc(doc(db,'solicitacoes',sheet.sol)).catch(()=>{});SOL=SOL.filter(x=>x.id!==sheet.sol)}sheet=null;renderSheet();render();
+  if(!S.cfg.tour.ag){S.cfg.tour.ag=true;save()}agMes=m;agDia=A.d;syncRem(A);syncFin(A,sheet.prev);if(sheet.sol){const sx=SOL.find(x=>x.id===sheet.sol);deleteDoc(doc(db,'solicitacoes',sheet.sol)).catch(()=>{});if(sx&&sx.hid)publishPub().finally(()=>deleteDoc(doc(db,'reservas',sx.hid)).catch(()=>{}));SOL=SOL.filter(x=>x.id!==sheet.sol)}sheet=null;renderSheet();render();
 }
 function cliCommit(){
   if(!String(D.nome).trim())return toast('Informe o nome');
@@ -1544,12 +1557,15 @@ const DIAS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
 const pubLink=()=>location.origin+location.pathname.replace(/[^/]*$/,'')+S.cfg.onl.slug;
 const cEq=()=>{const c=S.cfg;return `<div class="card"><p class="hint" style="margin-top:0">Cadastre quem atende. Cada compromisso pode ter um profissional, e você filtra a agenda por pessoa. O agendamento online considera quantos profissionais existem.</p>${c.equipe.map((p,i)=>`<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end">${inp('Nome',`cfg.equipe.${i}.nome`,p.nome)}<button class="btn del" style="margin-bottom:12px" data-act="eqDel" data-i="${i}" aria-label="Remover">✕</button></div>`).join('')}<button class="btn sec sm" data-act="eqAdd">+ Adicionar profissional</button></div>`};
 const onlAte=()=>{if(isAdmin)return'';const e=acc.plano==='trial'?acc.trialEnd:acc.pagoAte;return e?new Date(e).toLocaleDateString('pt-BR'):''};
-const cOnl=()=>{const o=S.cfg.onl;return `${onlAte()?`<div class="warn" style="margin-bottom:12px">O link funciona enquanto seu ${acc.plano==='trial'?'teste grátis':'plano'} estiver ativo (até ${onlAte()}). Depois disso ele para de funcionar até você assinar ou renovar.</div>`:''}<div class="card"><label class="chk"><input type="checkbox" data-p="cfg.onl.on" data-c="1" ${o.on?'checked':''}>Ativar link de agendamento</label>
+const cOnl=()=>{const o=S.cfg.onl;o.bloq=o.bloq||[];o.bf=o.bf||{d1:'',d2:'',a:'',b:''};if(o.on&&BLOQ===null&&!bloqL)loadBloq();return `${onlAte()?`<div class="warn" style="margin-bottom:12px">O link funciona enquanto seu ${acc.plano==='trial'?'teste grátis':'plano'} estiver ativo (até ${onlAte()}). Depois disso ele para de funcionar até você assinar ou renovar.</div>`:''}<div class="card"><label class="chk"><input type="checkbox" data-p="cfg.onl.on" data-c="1" ${o.on?'checked':''}>Ativar link de agendamento</label>
 ${o.on?`<div style="margin-top:12px">${inp('Endereço do seu link (letras, números e hífen)','cfg.onl.slug',o.slug)}</div>${o.slug.length>=3?`<p class="hint" style="word-break:break-all;margin:0 0 8px">${esc(pubLink())}</p><button class="btn sm" data-act="copyLink">Copiar link</button> <button class="btn sec sm" data-act="pubNow">Publicar agora</button>`:'<p class="hint" style="margin:0">Escolha um endereço com pelo menos 3 caracteres.</p>'}`:'<p class="hint" style="margin:10px 0 0">O cliente escolhe serviço, dia e horário livre e envia um pedido. Você aceita ou recusa na agenda.</p>'}</div>
 ${o.on?`<div class="card"><h3>Serviços que aparecem</h3>${S.servicos.length?S.servicos.map(s=>`<label class="chk" style="margin-bottom:12px"><input type="checkbox" data-act="onlSrv" data-id="${s.id}" ${o.srv.includes(s.id)?'checked':''}>${esc(s.nome)}</label>`).join(''):'<p class="hint" style="margin:0">Cadastre serviços na aba Catálogo.</p>'}</div>
 <div class="card"><h3>Horários de atendimento</h3>${[1,2,3,4,5,6,0].map(d=>{const h=o.horario[d];return `<div style="display:grid;grid-template-columns:84px 1fr 1fr;gap:8px;align-items:end"><label class="chk" style="margin-bottom:12px"><input type="checkbox" data-p="cfg.onl.horario.${d}.on" data-c="1" ${h.on?'checked':''}>${DIAS[d].slice(0,3)}</label>${inp('Das',`cfg.onl.horario.${d}.ini`,h.ini,'time')}${inp('Até',`cfg.onl.horario.${d}.fim`,h.fim,'time')}</div>`}).join('')}
 <div class="two">${inp('Intervalo das','cfg.onl.alm.ini',o.alm.ini,'time')}${inp('até','cfg.onl.alm.fim',o.alm.fim,'time')}</div></div>
-<div class="card"><div class="grid">${inp('Passo entre horários (min)','cfg.onl.step',o.step,'number')}${inp('Antecedência mínima (horas)','cfg.onl.antec',o.antec,'number')}${inp('Quantos dias à frente','cfg.onl.dias',o.dias,'number')}</div>${inp('Seu WhatsApp para o cliente (com DDD)','cfg.onl.wa',o.wa,'tel')}${inp('Mensagem de boas-vindas','cfg.onl.msg',o.msg)}<label class="chk" style="margin-top:6px"><input type="checkbox" data-p="cfg.onl.doc" data-c="1" ${o.doc?'checked':''}>Pedir CPF ou CNPJ do cliente (ele preenche se quiser)</label><p class="hint" style="margin:0">Serve para o recibo já sair completo. Fica guardado só no cadastro do cliente.</p></div>`:''}`};
+<div class="card"><div class="grid">${inp('Passo entre horários (min)','cfg.onl.step',o.step,'number')}${inp('Antecedência mínima (horas)','cfg.onl.antec',o.antec,'number')}${inp('Quantos dias à frente','cfg.onl.dias',o.dias,'number')}</div>${inp('Seu WhatsApp para o cliente (com DDD)','cfg.onl.wa',o.wa,'tel')}${inp('Mensagem de boas-vindas','cfg.onl.msg',o.msg)}<label class="chk" style="margin-top:6px"><input type="checkbox" data-p="cfg.onl.doc" data-c="1" ${o.doc?'checked':''}>Pedir CPF ou CNPJ do cliente (ele preenche se quiser)</label><p class="hint" style="margin:0">Serve para o recibo já sair completo. Fica guardado só no cadastro do cliente.</p></div>
+<div class="card"><h3>Folgas e bloqueios</h3><p class="hint" style="margin:0 0 10px">Feche um dia, vários dias ou só uma faixa de horário. Os compromissos que você já marcou na agenda saem do link sozinhos.</p><div class="two">${inp('Dia','cfg.onl.bf.d1',o.bf.d1,'date')}${inp('Até o dia (opcional)','cfg.onl.bf.d2',o.bf.d2,'date')}</div><div class="two">${inp('Das (opcional)','cfg.onl.bf.a',o.bf.a,'time')}${inp('Até','cfg.onl.bf.b',o.bf.b,'time')}</div><button class="btn sm" data-act="bloqAdd">Bloquear</button><p class="hint" style="margin:8px 0 0">Sem horário, o dia inteiro fica fechado.</p>
+${o.bloq.filter(x=>(x.d2||x.d1)>=today()).sort((p,q)=>p.d1<q.d1?-1:1).map(x=>`<div class="li" style="margin-top:8px"><div class="inf"><b>${fdata(x.d1).slice(0,5)}${x.d2&&x.d2!==x.d1?' a '+fdata(x.d2).slice(0,5):''}</b><span class="mut">${x.a&&x.b?'das '+x.a+' às '+x.b:'dia inteiro'}</span></div><button class="btn sm sec" data-act="bloqRm" data-i="${o.bloq.indexOf(x)}">Remover</button></div>`).join('')}</div>
+${(BLOQ||[]).length?`<div class="card"><h3>Números bloqueados</h3>${BLOQ.map(k=>`<div class="li" style="margin-top:8px"><div class="inf"><b>${esc(k.nome||'Cliente')}</b><span class="mut">${esc(k.tel||'')}</span></div><button class="btn sm sec" data-act="bloqDel" data-id="${k.id}">Desbloquear</button></div>`).join('')}</div>`:''}`:''}`};
 const OPSUG={fixo:['Aluguel','Energia','Água','Internet','Contador','Marketing','Software','Salários'],var:['Taxa da maquininha','Comissão','Frete','Imposto sobre vendas']};
 const cOp=()=>{
   const o=S.cfg.op,P=opParts(o);
@@ -2145,7 +2161,14 @@ document.addEventListener('click',async e=>{
   if(a==='onlSrv'){const o=S.cfg.onl,id=b.dataset.id;o.srv=o.srv.includes(id)?o.srv.filter(x=>x!==id):[...o.srv,id];save();pubDirty();return render()}
   if(a==='solOk'){const s=SOL.find(x=>x.id===b.dataset.id);if(!s)return;await ensureCli();await ensureMonth(s.d.slice(0,7));
     D={id:uid(),tipo:'atend',d:s.d,h:s.h,dur:s.dur||60,nome:s.nome,tel:s.tel,doc:s.doc||'',cli:'',item:s.srv||'',srv:s.srvNome||'',valor:S.venda[s.srv]||0,sinal:0,obs:s.obs||'',st:'ag',env:false,pag:'',sinalD:'',qtd:1,prof:'',msg:'',msgEd:false};D.msg=msgOf(D);sheet={k:'ag',i:-1,sol:s.id};return renderSheet()}
-  if(a==='solNo'){if(!confirm('Recusar este pedido?'))return;const s=SOL.find(x=>x.id===b.dataset.id);deleteDoc(doc(db,'solicitacoes',b.dataset.id)).catch(()=>{});SOL=SOL.filter(x=>x.id!==b.dataset.id);
+  if(a==='solBlock'){const s=SOL.find(x=>x.id===b.dataset.id);if(!s)return;if(!confirm('Bloquear este número? Ele não poderá mais pedir horários pelo seu link.'))return;
+    try{const th=s.th||await thOf(s.slug||S.cfg.onl.slug,s.tel),sl=s.slug||S.cfg.onl.slug;await setDoc(doc(db,'bloq',sl+'_'+th),{uid:user.uid,slug:sl,th,tel:String(s.tel||'').slice(0,20),nome:String(s.nome||'').slice(0,80),t:Date.now()});
+      deleteDoc(doc(db,'solicitacoes',s.id)).catch(()=>{});if(s.hid)deleteDoc(doc(db,'reservas',s.hid)).catch(()=>{});SOL=SOL.filter(x=>x.id!==s.id);BLOQ=null;toast('Número bloqueado')}catch(e){toast('Erro ao bloquear: '+(e.code||e.message))}return render()}
+  if(a==='bloqDel'){try{await deleteDoc(doc(db,'bloq',b.dataset.id));BLOQ=(BLOQ||[]).filter(x=>x.id!==b.dataset.id);toast('Desbloqueado')}catch(e){toast('Erro: '+(e.code||e.message))}return render()}
+  if(a==='bloqAdd'){const o=S.cfg.onl,f=o.bf||{},d1=f.d1,d2=f.d2,x=f.a,y=f.b;if(!d1)return toast('Escolha o dia');if(d1<today())return toast('Escolha um dia de hoje em diante');if(d2&&d2<d1)return toast('O último dia vem depois do primeiro');if(!!x!==!!y)return toast('Preencha o horário inicial e o final, ou deixe os dois em branco');if(x&&y&&y<=x)return toast('O horário final precisa ser depois do inicial');
+    o.bloq=(o.bloq||[]).concat([{d1,d2:d2&&d2!==d1?d2:'',a:x||'',b:y||''}]);o.bf={d1:'',d2:'',a:'',b:''};save();pubDirty();toast('Bloqueado');return render()}
+  if(a==='bloqRm'){const o=S.cfg.onl;o.bloq=(o.bloq||[]).filter((_,i)=>i!==+b.dataset.i);save();pubDirty();return render()}
+  if(a==='solNo'){if(!confirm('Recusar este pedido?'))return;const s=SOL.find(x=>x.id===b.dataset.id);deleteDoc(doc(db,'solicitacoes',b.dataset.id)).catch(()=>{});if(s&&s.hid)deleteDoc(doc(db,'reservas',s.hid)).catch(()=>{});SOL=SOL.filter(x=>x.id!==b.dataset.id);
     if(s&&s.tel&&confirm('Avisar o cliente pelo WhatsApp?'))window.open(waLink(s.tel,`Olá, ${(s.nome||'').split(' ')[0]}! Não consegui atender no horário pedido (${fdata(s.d)} às ${s.h}). Podemos combinar outro? ${S.cfg.nome||''}`.trim()),'_blank');return render()}
   if(a==='cfgBack'){cfgPage='';render();pin();return scrollTo(0,0)}
   if(a==='finNew'){const pes=finEsc==='pes'?1:0,tp=b.dataset.t;D={id:uid(),t:tp,d:today(),v:0,cat:(tp==='in'?(pes?CATIN_P:CATIN):(pes?CATOUT_P:CATOUT_N))[0],desc:'',forma:'',pes};sheet={k:'fin',i:-1};return renderSheet()}
