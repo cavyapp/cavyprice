@@ -490,7 +490,7 @@ const I={
 let user,ref,S,D,sheet=null,tab='home',isAdmin=false,adminList=null,pend=0,timer,deferred;
 const blank=()=>({conc:{},cfg:{app:{on:false,taxa:0},nome:'',cor:'#1F5F6B',cor1:'#2F8F9D',fundo:6,foto:'',tema:'auto',zoom:100,tipos:['fab'],agenda:true,fin:true,modo:'completo',tour:{off:false,ag:false},equipe:[],msgRet:MSG_RET,msgNiver:MSG_NIV,onl:{on:false,slug:'',bloq:[],bf:{d1:'',d2:'',a:'',b:''},wa:'',step:30,antec:2,dias:30,srv:[],msg:'',alm:{ini:'12:00',fim:'13:00'},horario:{0:{on:false,ini:'09:00',fim:'13:00'},1:{on:true,ini:'09:00',fim:'18:00'},2:{on:true,ini:'09:00',fim:'18:00'},3:{on:true,ini:'09:00',fim:'18:00'},4:{on:true,ini:'09:00',fim:'18:00'},5:{on:true,ini:'09:00',fim:'18:00'},6:{on:true,ini:'09:00',fim:'13:00'}}},lemb:[60],push:false,msgConf:MSG_CONF,msgEnc:MSG_ENC,metaMes:0,horasMes:0,lucro:30,taxas:5,hora:20,atac:false,lucroAtac:15,arred:0,op:{usar:true,fat:0,itens:[]}},insumos:[],receitas:[],produtos:[],servicos:[],venda:{},atac:{},hc:{},sim:{alvo:0,q:{}}});
 const fab=()=>S.cfg.tipos.includes('fab'), rev=()=>S.cfg.tipos.includes('rev'), serv=()=>S.cfg.tipos.includes('serv');
-const VER='62';
+const VER='63';
 const CATS={
  ali:['Alimentos e bebidas','Bolos, doces, salgados, marmitas',I.cake,['fab']],
  bel:['Beleza e estética','Unhas, cílios, sobrancelhas, estética',I.smile,['serv']],
@@ -822,6 +822,7 @@ function agHome(){
 ${hj.length?hj.slice(0,4).map(agRow).join('')+(hj.length>4?`<p class="hint" style="margin:0 0 8px">+ ${hj.length-4} no dia</p>`:''):'<p class="hint" style="margin:0 0 10px">Nada marcado para hoje.</p>'}
 <button class="btn sec full" style="margin-top:0" data-tab="ag">Abrir agenda</button></div>`;
 }
+function vAgl(){return `<h2>Link e ajustes</h2>${cOnl()}`}
 function vAg(){
   const m=agMes,[Y,M]=m.split('-').map(Number),first=new Date(Y,M-1,1).getDay(),dim=new Date(Y,M,0).getDate();
   if(!AG[m])return `<h2>Agenda</h2><div class="empty">Carregando…</div>`;
@@ -1305,20 +1306,20 @@ const pen=(k,i)=>`<button class="ic" data-act="edit" data-k="${k}" data-i="${i}"
 const CAT=['ins','rec','prod','serv','est'];let lastCat='',insSub='ins';
 const estqOn=()=>S.cfg.estq??(rev()||adv());
 const catTabs=()=>[...(fab()||serv()?[['ins',LI()]]:[]),...(fab()?[['rec','Receitas']]:[]),...(rev()?[['prod','Produtos']]:[]),...(serv()?[['serv','Serviços']]:[]),...(estqOn()&&(fab()||rev()||serv())?[['est','Estoque']]:[])];
-const tabs=()=>[['home','Início',I.home,['home']],...(catTabs().length?[['cat','Cadastros',I.box,CAT]]:[]),...(S.cfg.agenda?[['ag','Agenda',I.cal,['ag','cli']]]:[]),...(S.cfg.fin?[['fin','Caixa',I.wallet,['fin']]]:[]),['preco','Preços',I.pct,['preco','sim']],['cfg','Config',I.sl,['cfg','adm']]];
+const tabs=()=>[['home','Início',I.home,['home']],...(catTabs().length?[['cat','Cadastros',I.box,CAT]]:[]),...(S.cfg.agenda?[['ag','Agenda',I.cal,['ag','cli','agl']]]:[]),...(S.cfg.fin?[['fin','Caixa',I.wallet,['fin']]]:[]),['preco','Preços',I.pct,['preco','sim']],['cfg','Config',I.sl,['cfg','adm']]];
 function subnav(){
   let L=[];
-  if(CAT.includes(tab))L=catTabs();else if(tab==='ag'||tab==='cli')L=[['ag','Agenda'],['cli','Clientes']];
+  if(CAT.includes(tab))L=catTabs();else if(tab==='ag'||tab==='cli'||tab==='agl')L=[['ag','Agenda'],['cli','Clientes'],['agl','Link e ajustes']];
   return L.length>1?`<div class="chips" style="margin-top:0">${L.map(([k,n])=>`<button class="chip2 ${k===tab?'on':''}" data-tab="${k}">${n}</button>`).join('')}</div>`:'';
 }
 function render(){
   const t=tabs(),keys=t.flatMap(x=>x[3]);
   if(!keys.includes(tab))tab='home';
   if(CAT.includes(tab))lastCat=tab;
-  {const nb=t.map(([k,n,i,ks])=>`<button data-tab="${k}" class="${ks.includes(tab)?'on':''}">${i}<span>${n}</span></button>`),pl=(tab==='cfg'||tab==='adm'||tab==='sim')?'':'<button class="plus" data-act="novo" aria-label="Adicionar">+</button>',mid=Math.ceil((nb.length-1)/2);nb.splice(mid,0,pl);$('#nav').innerHTML=nb.join('')+`<button class="dsk" data-act="busca">${I.search}<span>Buscar</span></button>`}
+  {const nb=t.map(([k,n,i,ks])=>`<button data-tab="${k}" class="${ks.includes(tab)?'on':''}">${i}<span>${n}</span></button>`),pl=(tab==='cfg'||tab==='adm'||tab==='sim'||tab==='agl')?'':'<button class="plus" data-act="novo" aria-label="Adicionar">+</button>',mid=Math.ceil((nb.length-1)/2);nb.splice(mid,0,pl);$('#nav').innerHTML=nb.join('')+`<button class="dsk" data-act="busca">${I.search}<span>Buscar</span></button>`}
 //`<button class="dsk" data-act="busca">${I.search}<span>Buscar</span></button>`;
-  $('#fab').classList.toggle('hide',tab==='cfg'||tab==='adm'||tab==='sim');
-  $('#pane').dataset.t=tab;$('#pane').innerHTML=subnav()+({home:vHome,est:vEst,ins:vIns,rec:vRec,prod:vProd,serv:vServ,ag:vAg,cli:vCli,fin:vFin,preco:vPreco,cfg:vCfg,adm:vAdm,sim:vSim})[tab]();
+  $('#fab').classList.toggle('hide',tab==='cfg'||tab==='adm'||tab==='sim'||tab==='agl');
+  $('#pane').dataset.t=tab;$('#pane').innerHTML=subnav()+({home:vHome,est:vEst,ins:vIns,rec:vRec,prod:vProd,serv:vServ,ag:vAg,cli:vCli,agl:vAgl,fin:vFin,preco:vPreco,cfg:vCfg,adm:vAdm,sim:vSim})[tab]();
   if(S.cfg.fin&&(tab==='home'||tab==='fin')){const fm0=tab==='fin'?finMes:today().slice(0,7);if(!FIN[fm0])ensureFin(fm0).then(()=>render())}
   if(['rec','prod','serv','preco'].includes(tab)&&!fotL)ensureFot().then(()=>render());
   if(tab==='est'&&!EST)ensureEst().then(()=>render());
