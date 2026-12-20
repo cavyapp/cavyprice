@@ -491,7 +491,7 @@ const I={
 let user,ref,S,D,sheet=null,tab='home',isAdmin=false,adminList=null,pend=0,timer,deferred;
 const blank=()=>({conc:{},cfg:{app:{on:false,taxa:0},nome:'',cor:'#1F5F6B',cor1:'#2F8F9D',fundo:6,foto:'',tema:'auto',zoom:100,tipos:['fab'],agenda:true,fin:true,modo:'completo',tour:{off:false,ag:false},equipe:[],msgRet:MSG_RET,msgNiver:MSG_NIV,onl:{on:false,slug:'',bloq:[],bf:{d1:'',d2:'',a:'',b:''},wa:'',step:30,antec:2,dias:30,srv:[],msg:'',alm:{ini:'12:00',fim:'13:00'},horario:{0:{on:false,ini:'09:00',fim:'13:00'},1:{on:true,ini:'09:00',fim:'18:00'},2:{on:true,ini:'09:00',fim:'18:00'},3:{on:true,ini:'09:00',fim:'18:00'},4:{on:true,ini:'09:00',fim:'18:00'},5:{on:true,ini:'09:00',fim:'18:00'},6:{on:true,ini:'09:00',fim:'13:00'}}},lemb:[60],push:false,msgConf:MSG_CONF,msgEnc:MSG_ENC,metaMes:0,horasMes:0,lucro:30,taxas:5,hora:20,atac:false,lucroAtac:15,arred:0,op:{usar:true,fat:0,itens:[]}},insumos:[],receitas:[],produtos:[],servicos:[],venda:{},atac:{},hc:{},sim:{alvo:0,q:{}}});
 const fab=()=>S.cfg.tipos.includes('fab'), rev=()=>S.cfg.tipos.includes('rev'), serv=()=>S.cfg.tipos.includes('serv');
-const VER='69';
+const VER='70';
 const CATS={
  ali:['Alimentos e bebidas','Bolos, doces, salgados, marmitas',I.cake,['fab']],
  bel:['Beleza e estética','Unhas, cílios, sobrancelhas, estética',I.smile,['serv']],
@@ -832,7 +832,7 @@ function vAg(){
   const L=dayList(agDia).filter(a=>!agProf||a.prof===agProf),EQ=S.cfg.equipe.filter(p=>p.nome);
   return `<div class="top"><h2>Agenda</h2><button class="btn sm" data-act="agNew">+ Novo</button></div>
 ${solHtml()}${EQ.length?`<div class="chips" style="margin:6px 0 0"><button class="chip2 ${agProf?'':'on'}" data-act="agProf" data-v="">Todos</button>${EQ.map(p=>`<button class="chip2 ${agProf===p.id?'on':''}" data-act="agProf" data-v="${p.id}">${esc(p.nome)}</button>`).join('')}</div>`:''}
-<div class="top" style="margin:10px 0"><button class="ic" data-act="agPrev" aria-label="Mês anterior">‹</button><b style="text-transform:capitalize">${new Date(Y,M-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</b><button class="ic" data-act="agNext" aria-label="Próximo mês">›</button></div>
+<div class="top" style="margin:10px 0"><button class="ic" data-act="agPrev" aria-label="Mês anterior">‹</button><b>${mesNome(Y,M)}</b><button class="ic" data-act="agNext" aria-label="Próximo mês">›</button></div>
 <div class="cal">${['D','S','T','Q','Q','S','S'].map(x=>`<b>${x}</b>`).join('')}${cells.join('')}</div>
 <div class="top"><b style="text-transform:capitalize">${fdata(agDia)}</b><button class="btn sec sm" data-act="agHoje">Hoje</button></div>
 ${L.length?L.map(agRow).join(''):'<div class="empty">Nada marcado neste dia.</div>'}`;
@@ -843,7 +843,36 @@ function finHome(){
   return `<div class="card"><div class="top"><h3 style="margin:0">Caixa do mês</h3><button class="btn sec sm" data-tab="fin">Abrir</button></div>
 <div class="stats" style="margin-top:10px"><div class="stat"><b style="color:var(--ok)">${fm(e)}</b><span>Entradas</span></div><div class="stat"><b style="color:var(--bad)">${fm(s)}</b><span>Saídas</span></div></div></div>`;
 }
+const mesNome=(Y,M)=>{const t=new Date(Y,M-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'});return t.charAt(0).toUpperCase()+t.slice(1)};
+const finRange=()=>{const n=new Date(),Y=n.getFullYear(),L=[];for(let i=1;i<=12;i++)L.push(Y+'-'+pad(i));for(let i=0;i<6;i++)L.push(ymdOf(new Date(Y,n.getMonth()-i,1)).slice(0,7));return [...new Set(L)]};
+let finRL=0,atrL=0;
+const finRangeLoad=()=>{if(finRL)return;finRL=1;Promise.all(finRange().map(ensureFin)).then(()=>{if(tab==='fin')render()})};
+const atrMonths=()=>{const n=new Date(),L=[];for(let i=0;i<3;i++)L.push(ymdOf(new Date(n.getFullYear(),n.getMonth()-i,1)).slice(0,7));return L};
+const atrLoad=()=>{if(atrL)return;atrL=1;Promise.all(atrMonths().map(ensureMonth)).then(()=>{if(tab==='fin')render()})};
+const MEI_LIM=81000;
+function meiCard(){
+  if(!S.cfg.mei)return `<div class="card" style="margin-top:10px"><b>Você é MEI?</b><p class="hint" style="margin:6px 0 10px">Acompanhe o limite de faturamento do ano e o vencimento do DAS.</p><button class="btn sec sm" data-act="meiOn">Ativar</button></div>`;
+  if(!finRange().every(m=>FIN[m]))return `<div class="card" style="margin-top:10px"><b>MEI</b><p class="hint" style="margin:6px 0 0">Carregando…</p></div>`;
+  const Y=new Date().getFullYear();let fat=0;for(let i=1;i<=12;i++)((FIN[Y+'-'+pad(i)]||{}).lanc||[]).forEach(x=>{if(x.t==='in'&&!x.pes)fat+=x.v});
+  const p=fat/MEI_LIM,cor=p>=1?'var(--bad)':p>=.8?'#d98a00':'var(--ok)',h=new Date(),h0=new Date(h.getFullYear(),h.getMonth(),h.getDate()),v=new Date(h.getFullYear(),h.getMonth()+(h.getDate()>20?1:0),20),dias=Math.round((v-h0)/864e5);
+  const msg=p>=1?'Você passou do limite de '+fm(MEI_LIM)+'. Fale com seu contador.':p>=.8?'Você está perto do limite. Fique de olho nas próximas vendas.':'Você está dentro do limite.';
+  return `<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between"><b>MEI ${Y}</b><span class="mut">${fm(fat)} de ${fm(MEI_LIM)}</span></div><div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,p*100)}%;background:${cor}"></i></div><p class="hint" style="margin:8px 0 0">${msg} Falta ${fm(Math.max(0,MEI_LIM-fat))} para o limite.</p><p class="hint" style="margin:8px 0 10px"><b>DAS:</b> vence dia 20 ${dias===0?'(hoje)':dias===1?'(amanhã)':'(em '+dias+' dias)'}. Pague pelo app ou site do MEI.</p><button class="btn sec sm" data-act="meiOff">Desativar</button></div>`;
+}
+const atrList=()=>{const t=today(),L=[];atrMonths().forEach(m=>((AG[m]||{}).itens||[]).forEach(a=>{if(a.d<t&&(!a.st||a.st==='ag'||a.st==='conf')&&(a.valor||0)-(a.sinal||0)>0)L.push({...a,m})}));return L.sort((x,y)=>x.d.localeCompare(y.d))};
+function atrCard(){
+  if(!atrMonths().every(m=>AG[m]))return '';
+  const L=atrList();if(!L.length)return '';
+  const tot=L.reduce((a,x)=>a+(x.valor-(x.sinal||0)),0);
+  return `<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between"><b>Para receber</b><span class="mut">${fm(tot)}</span></div><p class="hint" style="margin:6px 0 8px">Atendimentos que já passaram e ainda não foram marcados como concluídos.</p>${L.slice(0,8).map(x=>`<div class="li"><div class="inf"><b>${esc(x.nome||x.srv||'Sem nome')}</b><span class="mut">${fdata(x.d)}${x.srv&&x.nome?' · '+esc(x.srv):''} · falta ${fm(x.valor-(x.sinal||0))}</span></div><div style="display:flex;gap:8px;align-items:center">${x.tel?`<button class="ic icw" data-act="atrCob" data-id="${x.id}" data-m="${x.m}" aria-label="Cobrar pelo WhatsApp">${I.wasq}</button>`:''}<button class="ic" data-act="agEdit" data-id="${x.id}" data-m="${x.m}" aria-label="Abrir">${I.pen}</button></div></div>`).join('')}${L.length>8?`<p class="hint" style="margin:8px 0 0">+ ${L.length-8} outros</p>`:''}</div>`;
+}
+function lucroCard(){
+  if(!finRange().every(m=>FIN[m]))return '';
+  const n=new Date(),R=[];for(let i=5;i>=0;i--){const d=new Date(n.getFullYear(),n.getMonth()-i,1),m=ymdOf(d).slice(0,7),L=(FIN[m]||{}).lanc||[],e=L.filter(x=>x.t==='in'&&!x.pes).reduce((a,x)=>a+x.v,0),o=L.filter(x=>x.t==='out'&&!x.pes).reduce((a,x)=>a+x.v,0);R.push({n:d.toLocaleDateString('pt-BR',{month:'short'}).replace('.',''),l:e-o,e,o})}
+  const mx=Math.max(1,...R.map(x=>Math.abs(x.l)));
+  return `<div class="card" style="margin-top:10px"><b>Lucro por mês</b><p class="hint" style="margin:6px 0 8px">Entradas menos saídas do negócio, nos últimos 6 meses.</p>${R.map(x=>`<div class="crow"><div><span style="text-transform:capitalize">${x.n}</span><b style="color:${x.l>=0?'var(--ok)':'var(--bad)'}">${fm(x.l)}</b></div><div class="bar"><i style="width:${Math.abs(x.l)/mx*100}%;background:${x.l>=0?'var(--ok)':'var(--bad)'}"></i></div></div>`).join('')}</div>`;
+}
 function vFin(){
+  finRangeLoad();atrLoad();
   const m=finMes,[Y,M]=m.split('-').map(Number);
   if(!FIN[m])return `<h2>Caixa</h2><div class="empty">Carregando…</div>`;
   const all=FIN[m].lanc,L=all.filter(x=>finEsc==='tudo'||(finEsc==='pes'?x.pes:!x.pes)).sort((a,b)=>b.d.localeCompare(a.d));
@@ -853,11 +882,12 @@ function vFin(){
   const meta=S.cfg.op.fat,entN=all.filter(x=>x.t==='in'&&!x.pes).reduce((a,x)=>a+x.v,0);
   let ult='';
   return `<div class="top"><h2>Caixa</h2><div style="display:flex;gap:6px"><button class="btn sm" data-act="finNew" data-t="in">+ Entrada</button><button class="btn sm sec" data-act="finNew" data-t="out">+ Saída</button></div></div>
-<div class="top" style="margin:10px 0"><button class="ic" data-act="finPrev" aria-label="Mês anterior">‹</button><b style="text-transform:capitalize">${new Date(Y,M-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</b><button class="ic" data-act="finNext" aria-label="Próximo mês">›</button></div>
+<div class="top" style="margin:10px 0"><button class="ic" data-act="finPrev" aria-label="Mês anterior">‹</button><b>${mesNome(Y,M)}</b><button class="ic" data-act="finNext" aria-label="Próximo mês">›</button></div>
 <div class="chips" style="margin:0 0 10px">${[['tudo','Tudo'],['neg','Negócio'],['pes','Pessoal']].map(([k,n])=>`<button class="chip2 ${finEsc===k?'on':''}" data-act="finEsc" data-v="${k}">${n}</button>`).join('')}</div>
 <div class="stats"><div class="stat"><b style="color:var(--ok)">${fm(ent)}</b><span>Entradas</span></div><div class="stat"><b style="color:var(--bad)">${fm(sai)}</b><span>Saídas</span></div></div>
 <div class="stat" style="margin-top:10px"><b style="color:${saldo>=0?'var(--ok)':'var(--bad)'}">${fm(saldo)}</b><span>Saldo do período</span></div>
 ${meta>0&&finEsc!=='pes'?`<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between"><b>Faturamento do mês</b><span class="mut">${fm(entN)} de ${fm(meta)}</span></div><div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,entN/meta*100)}%"></i></div></div>`:''}
+${finEsc!=='pes'?atrCard()+meiCard()+lucroCard():''}
 ${top.length?`<div class="card" style="margin-top:10px"><h3>Para onde foi o dinheiro</h3>${top.map(([c,v])=>`<div class="crow"><div><span>${esc(c)}</span><b>${fm(v)}</b></div><div class="bar"><i style="width:${v/mx*100}%"></i></div></div>`).join('')}</div>`:''}
 <div style="margin-top:14px">${L.length?L.map(x=>{const h=x.d!==ult?`<p class="hint" style="margin:12px 0 6px;text-transform:capitalize">${fdata(x.d)}</p>`:'';ult=x.d;
 return h+`<div class="li"><div class="inf"><b>${esc(x.desc||x.cat)}</b><span class="mut">${esc(x.cat)}${x.forma?' · '+esc(x.forma):''}${x.pes?' · pessoal':''}${x.orig?' · da agenda':''}</span></div><div style="text-align:right"><b style="color:${x.t==='in'?'var(--ok)':'var(--bad)'}">${x.t==='in'?'+':'−'} ${fm(x.v)}</b></div>${x.orig?'':`<button class="ic" data-act="finEdit" data-id="${x.id}" data-m="${m}" aria-label="Editar">${I.pen}</button>`}</div>`}).join(''):'<div class="empty">Nenhum lançamento neste período. Os atendimentos concluídos entram aqui sozinhos.</div>'}</div>`;
@@ -2178,6 +2208,8 @@ document.addEventListener('click',async e=>{
   if(a==='finDel'){if(!confirm('Excluir este lançamento?'))return;const m=sheet.old;FIN[m].lanc=FIN[m].lanc.filter(x=>x.id!==D.id);finSave(m);sheet=null;renderSheet();return render()}
   if(a==='finT'||a==='finP'){if(a==='finT')D.t=b.dataset.v;else D.pes=+b.dataset.v;D.cat=(D.t==='in'?(D.pes?CATIN_P:CATIN):(D.pes?CATOUT_P:CATOUT_N))[0];return renderSheet()}
   if(a==='finEsc'){finEsc=b.dataset.v;return render()}
+  if(a==='meiOn'||a==='meiOff'){S.cfg.mei=a==='meiOn';save();return render()}
+  if(a==='atrCob'){const x=(AG[b.dataset.m]?.itens||[]).find(v=>v.id===b.dataset.id);if(!x)return;const pn=String(x.nome||'').trim().split(' ')[0];window.open(waLink(x.tel,'Olá'+(pn?', '+pn:'')+'! Tudo bem? Passando para lembrar do pagamento de '+(x.srv||'seu atendimento')+' ('+fdata(x.d)+'). Falta '+fm(x.valor-(x.sinal||0))+'.'+(S.cfg.nome?' '+S.cfg.nome:'')),'_blank');return}
   if(a==='finPrev'||a==='finNext'){const [Y,M]=finMes.split('-').map(Number);finMes=ymdOf(new Date(Y,M-1+(a==='finNext'?1:-1),1)).slice(0,7);return render()}
   if(a==='compra'){const n=parseFloat(String(prompt('Quantas embalagens você comprou? (cada uma com '+D.qtd+' '+D.u+')','1')||'').replace(',','.'));if(!(n>0))return;
     D.est=Math.round(((+D.est||0)+n*D.qtd)*1000)/1000;
