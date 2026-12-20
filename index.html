@@ -491,7 +491,7 @@ const I={
 let user,ref,S,D,sheet=null,tab='home',isAdmin=false,adminList=null,pend=0,timer,deferred;
 const blank=()=>({conc:{},cfg:{app:{on:false,taxa:0},nome:'',cor:'#1F5F6B',cor1:'#2F8F9D',fundo:6,foto:'',tema:'auto',zoom:100,tipos:['fab'],agenda:true,fin:true,modo:'completo',tour:{off:false,ag:false},equipe:[],msgRet:MSG_RET,msgNiver:MSG_NIV,onl:{on:false,slug:'',bloq:[],bf:{d1:'',d2:'',a:'',b:''},wa:'',step:30,antec:2,dias:30,srv:[],msg:'',alm:{ini:'12:00',fim:'13:00'},horario:{0:{on:false,ini:'09:00',fim:'13:00'},1:{on:true,ini:'09:00',fim:'18:00'},2:{on:true,ini:'09:00',fim:'18:00'},3:{on:true,ini:'09:00',fim:'18:00'},4:{on:true,ini:'09:00',fim:'18:00'},5:{on:true,ini:'09:00',fim:'18:00'},6:{on:true,ini:'09:00',fim:'13:00'}}},lemb:[60],push:false,msgConf:MSG_CONF,msgEnc:MSG_ENC,metaMes:0,horasMes:0,lucro:30,taxas:5,hora:20,atac:false,lucroAtac:15,arred:0,op:{usar:true,fat:0,itens:[]}},insumos:[],receitas:[],produtos:[],servicos:[],venda:{},atac:{},hc:{},sim:{alvo:0,q:{}}});
 const fab=()=>S.cfg.tipos.includes('fab'), rev=()=>S.cfg.tipos.includes('rev'), serv=()=>S.cfg.tipos.includes('serv');
-const VER='67';
+const VER='68';
 const CATS={
  ali:['Alimentos e bebidas','Bolos, doces, salgados, marmitas',I.cake,['fab']],
  bel:['Beleza e estética','Unhas, cílios, sobrancelhas, estética',I.smile,['serv']],
@@ -718,7 +718,7 @@ async function pubClick(b){
       if((PP.holds||[]).filter(x=>x.th===th).length>=2)return toast('Você já tem 2 pedidos aguardando. Espere a resposta antes de pedir outro.',4500);
       const cap=Math.max(1,Math.min(9,PP.cap||1)),base=PP.slug+'_'+pDia+'_'+pHora.replace(':','')+'_';let hid='';
       for(let n=1;n<=cap&&!hid;n++){const id=base+n;if((PP.holds||[]).some(x=>x.id===id))continue;try{await setDoc(doc(db,'reservas',id),{slug:PP.slug,d:pDia,h:pHora,dur:pSel.dur||60,th,t:serverTimestamp()});hid=id}catch(e){}}
-      if(!hid){toast('Esse horário acabou de ser pedido por outra pessoa. Escolha outro.',4500);pHora='';await loadHolds();return renderPub()}
+      if(!hid){await loadHolds();const tomado=Array.from({length:cap},(_,i)=>base+(i+1)).every(id=>(PP.holds||[]).some(x=>x.id===id));if(tomado){toast('Esse horário acabou de ser pedido por outra pessoa. Escolha outro.',4500);pHora=''}else toast('Não foi possível enviar este pedido agora. Fale direto com '+(PP.nome||'o profissional')+' pelo WhatsApp.',5500);return renderPub()}
       try{await addDoc(collection(db,'solicitacoes'),{uid:PP.uid,slug:PP.slug,nome:nome.slice(0,80),tel:tel.slice(0,20),srv:pSel.id,srvNome:pSel.nome,dur:pSel.dur,d:pDia,h:pHora,obs,hid,th,...(dcm?{doc:dcm}:{}),t:serverTimestamp()})}
       catch(e){try{await deleteDoc(doc(db,'reservas',hid))}catch(_){}throw e}
       try{localStorage.setItem('cp_sol',String(Date.now()))}catch(e){}if(PUSH_URL)fetch(PUSH_URL+'/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:PP.slug}),keepalive:true}).catch(()=>{});pDone=true;renderPub()}
