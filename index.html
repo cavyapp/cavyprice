@@ -491,7 +491,7 @@ const I={
 let user,ref,S,D,sheet=null,tab='home',isAdmin=false,adminList=null,pend=0,timer,deferred;
 const blank=()=>({conc:{},cfg:{app:{on:false,taxa:0},nome:'',cor:'#1F5F6B',cor1:'#2F8F9D',fundo:6,foto:'',tema:'auto',zoom:100,tipos:['fab'],agenda:true,fin:true,modo:'completo',tour:{off:false,ag:false},equipe:[],msgRet:MSG_RET,msgNiver:MSG_NIV,onl:{on:false,slug:'',bloq:[],bf:{d1:'',d2:'',a:'',b:''},wa:'',step:30,antec:2,dias:30,srv:[],msg:'',alm:{ini:'12:00',fim:'13:00'},horario:{0:{on:false,ini:'09:00',fim:'13:00'},1:{on:true,ini:'09:00',fim:'18:00'},2:{on:true,ini:'09:00',fim:'18:00'},3:{on:true,ini:'09:00',fim:'18:00'},4:{on:true,ini:'09:00',fim:'18:00'},5:{on:true,ini:'09:00',fim:'18:00'},6:{on:true,ini:'09:00',fim:'13:00'}}},lemb:[60],push:false,msgConf:MSG_CONF,msgEnc:MSG_ENC,metaMes:0,horasMes:0,lucro:30,taxas:5,hora:20,atac:false,lucroAtac:15,arred:0,op:{usar:true,fat:0,itens:[]}},insumos:[],receitas:[],produtos:[],servicos:[],venda:{},atac:{},hc:{},sim:{alvo:0,q:{}}});
 const fab=()=>S.cfg.tipos.includes('fab'), rev=()=>S.cfg.tipos.includes('rev'), serv=()=>S.cfg.tipos.includes('serv');
-const VER='70';
+const VER='71';
 const CATS={
  ali:['Alimentos e bebidas','Bolos, doces, salgados, marmitas',I.cake,['fab']],
  bel:['Beleza e estética','Unhas, cílios, sobrancelhas, estética',I.smile,['serv']],
@@ -849,11 +849,11 @@ let finRL=0,atrL=0;
 const finRangeLoad=()=>{if(finRL)return;finRL=1;Promise.all(finRange().map(ensureFin)).then(()=>{if(tab==='fin')render()})};
 const atrMonths=()=>{const n=new Date(),L=[];for(let i=0;i<3;i++)L.push(ymdOf(new Date(n.getFullYear(),n.getMonth()-i,1)).slice(0,7));return L};
 const atrLoad=()=>{if(atrL)return;atrL=1;Promise.all(atrMonths().map(ensureMonth)).then(()=>{if(tab==='fin')render()})};
-const MEI_LIM=81000;
+const meiLim=y=>y>=2027?110000:81000;
 function meiCard(){
   if(!S.cfg.mei)return `<div class="card" style="margin-top:10px"><b>Você é MEI?</b><p class="hint" style="margin:6px 0 10px">Acompanhe o limite de faturamento do ano e o vencimento do DAS.</p><button class="btn sec sm" data-act="meiOn">Ativar</button></div>`;
   if(!finRange().every(m=>FIN[m]))return `<div class="card" style="margin-top:10px"><b>MEI</b><p class="hint" style="margin:6px 0 0">Carregando…</p></div>`;
-  const Y=new Date().getFullYear();let fat=0;for(let i=1;i<=12;i++)((FIN[Y+'-'+pad(i)]||{}).lanc||[]).forEach(x=>{if(x.t==='in'&&!x.pes)fat+=x.v});
+  const Y=new Date().getFullYear(),MEI_LIM=meiLim(Y);let fat=0;for(let i=1;i<=12;i++)((FIN[Y+'-'+pad(i)]||{}).lanc||[]).forEach(x=>{if(x.t==='in'&&!x.pes)fat+=x.v});
   const p=fat/MEI_LIM,cor=p>=1?'var(--bad)':p>=.8?'#d98a00':'var(--ok)',h=new Date(),h0=new Date(h.getFullYear(),h.getMonth(),h.getDate()),v=new Date(h.getFullYear(),h.getMonth()+(h.getDate()>20?1:0),20),dias=Math.round((v-h0)/864e5);
   const msg=p>=1?'Você passou do limite de '+fm(MEI_LIM)+'. Fale com seu contador.':p>=.8?'Você está perto do limite. Fique de olho nas próximas vendas.':'Você está dentro do limite.';
   return `<div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between"><b>MEI ${Y}</b><span class="mut">${fm(fat)} de ${fm(MEI_LIM)}</span></div><div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,p*100)}%;background:${cor}"></i></div><p class="hint" style="margin:8px 0 0">${msg} Falta ${fm(Math.max(0,MEI_LIM-fat))} para o limite.</p><p class="hint" style="margin:8px 0 10px"><b>DAS:</b> vence dia 20 ${dias===0?'(hoje)':dias===1?'(amanhã)':'(em '+dias+' dias)'}. Pague pelo app ou site do MEI.</p><button class="btn sec sm" data-act="meiOff">Desativar</button></div>`;
