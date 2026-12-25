@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Cavy Price</title>
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2EAFA">
@@ -491,7 +493,7 @@ const I={
 let user,ref,S,D,sheet=null,tab='home',isAdmin=false,adminList=null,pend=0,timer,deferred;
 const blank=()=>({conc:{},cfg:{app:{on:false,taxa:0},nome:'',cor:'#1F5F6B',cor1:'#2F8F9D',fundo:6,foto:'',tema:'auto',zoom:100,tipos:['fab'],agenda:true,fin:true,modo:'completo',tour:{off:false,ag:false},equipe:[],msgRet:MSG_RET,msgNiver:MSG_NIV,onl:{on:false,slug:'',bloq:[],bf:{d1:'',d2:'',a:'',b:''},wa:'',step:30,antec:2,dias:30,srv:[],msg:'',alm:{ini:'12:00',fim:'13:00'},horario:{0:{on:false,ini:'09:00',fim:'13:00'},1:{on:true,ini:'09:00',fim:'18:00'},2:{on:true,ini:'09:00',fim:'18:00'},3:{on:true,ini:'09:00',fim:'18:00'},4:{on:true,ini:'09:00',fim:'18:00'},5:{on:true,ini:'09:00',fim:'18:00'},6:{on:true,ini:'09:00',fim:'13:00'}}},lemb:[60],push:false,msgConf:MSG_CONF,msgEnc:MSG_ENC,metaMes:0,horasMes:0,lucro:30,taxas:5,hora:20,atac:false,lucroAtac:15,arred:0,op:{usar:true,fat:0,itens:[]}},insumos:[],receitas:[],produtos:[],servicos:[],venda:{},atac:{},hc:{},sim:{alvo:0,q:{}}});
 const fab=()=>S.cfg.tipos.includes('fab'), rev=()=>S.cfg.tipos.includes('rev'), serv=()=>S.cfg.tipos.includes('serv');
-const VER='71';
+const VER='72';
 const CATS={
  ali:['Alimentos e bebidas','Bolos, doces, salgados, marmitas',I.cake,['fab']],
  bel:['Beleza e estética','Unhas, cílios, sobrancelhas, estética',I.smile,['serv']],
