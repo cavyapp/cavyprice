@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://price.cavyapp.com.br/sitemap.xml
