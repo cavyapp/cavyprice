@@ -498,7 +498,7 @@ const I={
 let user,ref,S,D,sheet=null,tab='home',isAdmin=false,adminList=null,pend=0,timer,deferred;
 const blank=()=>({conc:{},cfg:{app:{on:false,taxa:0},nome:'',cor:'#1F5F6B',cor1:'#2F8F9D',fundo:6,foto:'',tema:'auto',zoom:100,tipos:['fab'],agenda:true,fin:true,modo:'completo',tour:{off:false,ag:false},equipe:[],msgRet:MSG_RET,msgNiver:MSG_NIV,onl:{on:false,slug:'',bloq:[],bf:{d1:'',d2:'',a:'',b:''},wa:'',step:30,antec:2,dias:30,srv:[],msg:'',alm:{ini:'12:00',fim:'13:00'},horario:{0:{on:false,ini:'09:00',fim:'13:00'},1:{on:true,ini:'09:00',fim:'18:00'},2:{on:true,ini:'09:00',fim:'18:00'},3:{on:true,ini:'09:00',fim:'18:00'},4:{on:true,ini:'09:00',fim:'18:00'},5:{on:true,ini:'09:00',fim:'18:00'},6:{on:true,ini:'09:00',fim:'13:00'}}},lemb:[60],push:false,msgConf:MSG_CONF,msgEnc:MSG_ENC,metaMes:0,horasMes:0,lucro:30,taxas:5,hora:20,atac:false,lucroAtac:15,arred:0,op:{usar:true,fat:0,itens:[]}},insumos:[],receitas:[],produtos:[],servicos:[],venda:{},atac:{},hc:{},sim:{alvo:0,q:{}}});
 const fab=()=>S.cfg.tipos.includes('fab'), rev=()=>S.cfg.tipos.includes('rev'), serv=()=>S.cfg.tipos.includes('serv');
-const VER='79';
+const VER='80';
 const CATS={
  ali:['Alimentos e bebidas','Bolos, doces, salgados, marmitas',I.cake,['fab']],
  bel:['Beleza e estética','Unhas, cílios, sobrancelhas, estética',I.smile,['serv']],
@@ -1055,15 +1055,15 @@ const legalHtml=w=>{const E=esc(EMPRESA_NOME),C=CONTATO_PRIV?esc(CONTATO_PRIV):'
 <h4>6. Com quem compartilhamos</h4><p>Usamos a infraestrutura do Google/Firebase para guardar e proteger os dados. Podemos usar serviços de pagamento para cobrar a assinatura. Não vendemos seus dados. Os botões de WhatsApp abrem a conversa no seu aparelho.</p>
 <h4>7. Cópia no aparelho</h4><p>Para economizar conexão, o app guarda uma cópia temporária dos seus dados no aparelho. Ela é apagada quando você sai da conta.</p>
 <h4>8. Seus direitos</h4><p>Você pode pedir acesso, correção, portabilidade (baixe o backup em Config) e exclusão dos seus dados, ou revogar o consentimento. A exclusão pode ser feita no app, em Config, Conta e aplicativo. Contato: ${C}.</p>
-<h4>9. Segurança e retenção</h4><p>Adotamos medidas técnicas para proteger os dados. Mantemos as informações enquanto a conta existir; após a exclusão, os dados são apagados.</p>`};
+<h4>9. Segurança e retenção</h4><p>Adotamos medidas técnicas para proteger os dados. Mantemos as informações enquanto a conta existir; após a exclusão, os dados são apagados. Fazemos cópias de segurança diárias, que somem sozinhas em até 35 dias.</p>`};
 async function delConta(){
-  if(!confirm('Excluir sua conta e todos os seus dados? Isso não pode ser desfeito.'))return;
+  if(!confirm('Excluir sua conta e todos os seus dados? Se você assina no cartão, cancele também a assinatura no Mercado Pago, para não ser cobrado de novo.\n\nIsso não pode ser desfeito.'))return;
   if((prompt('Digite EXCLUIR para confirmar')||'').trim().toUpperCase()!=='EXCLUIR')return;
   try{
-    const s=await getDocs(collection(db,'users',user.uid,'dados')),b=writeBatch(db);
-    s.docs.forEach(d=>b.delete(d.ref));b.delete(ref);
-    if(S&&S.cfg.onl&&S.cfg.onl.slug.length>=3)b.delete(doc(db,'pub',S.cfg.onl.slug));
-    await b.commit();lsClear();
+    toast('Apagando seus dados…');let r='mais';
+    for(let i=0;i<25&&r==='mais';i++){const j=await fetch(PUSH_URL+'/excluir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:await user.getIdToken(),confirma:'EXCLUIR'})}).then(x=>x.json());r=j.r}
+    if(r!=='apagado')throw new Error('tente de novo ou escreva para cavy.suporte@gmail.com');
+    lsClear();
     try{await deleteUser(auth.currentUser)}catch(e){}
     toast('Conta excluída');signOut(auth);
   }catch(e){toast('Não foi possível excluir: '+(e.code||e.message))}
