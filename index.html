@@ -498,7 +498,7 @@ const I={
 let user,ref,S,D,sheet=null,tab='home',isAdmin=false,adminList=null,pend=0,timer,deferred;
 const blank=()=>({conc:{},cfg:{app:{on:false,taxa:0},nome:'',cor:'#1F5F6B',cor1:'#2F8F9D',fundo:6,foto:'',tema:'auto',zoom:100,tipos:['fab'],agenda:true,fin:true,modo:'completo',tour:{off:false,ag:false},equipe:[],msgRet:MSG_RET,msgNiver:MSG_NIV,onl:{on:false,slug:'',bloq:[],bf:{d1:'',d2:'',a:'',b:''},wa:'',step:30,antec:2,dias:30,srv:[],msg:'',alm:{ini:'12:00',fim:'13:00'},horario:{0:{on:false,ini:'09:00',fim:'13:00'},1:{on:true,ini:'09:00',fim:'18:00'},2:{on:true,ini:'09:00',fim:'18:00'},3:{on:true,ini:'09:00',fim:'18:00'},4:{on:true,ini:'09:00',fim:'18:00'},5:{on:true,ini:'09:00',fim:'18:00'},6:{on:true,ini:'09:00',fim:'13:00'}}},lemb:[60],push:false,msgConf:MSG_CONF,msgEnc:MSG_ENC,metaMes:0,horasMes:0,lucro:30,taxas:5,hora:20,atac:false,lucroAtac:15,arred:0,op:{usar:true,fat:0,itens:[]}},insumos:[],receitas:[],produtos:[],servicos:[],venda:{},atac:{},hc:{},sim:{alvo:0,q:{}}});
 const fab=()=>S.cfg.tipos.includes('fab'), rev=()=>S.cfg.tipos.includes('rev'), serv=()=>S.cfg.tipos.includes('serv');
-const VER='78';
+const VER='79';
 const CATS={
  ali:['Alimentos e bebidas','Bolos, doces, salgados, marmitas',I.cake,['fab']],
  bel:['Beleza e estética','Unhas, cílios, sobrancelhas, estética',I.smile,['serv']],
@@ -1323,7 +1323,7 @@ const opPct=()=>opOf(S.cfg.op);
 const mg=l=>100-l-S.cfg.taxas-opPct();
 const margem=()=>mg(S.cfg.lucro);
 const roundP=x=>{const a=S.cfg.arred;if(!isFinite(x)||!a)return x;const r=a===90?Math.ceil(x-0.9-1e-9)+0.9:Math.ceil(x/a-1e-9)*a;return Math.round(r*100)/100};
-const sugerido=(c,l=S.cfg.lucro)=>{const m=mg(l);return m>0?roundP(c/(m/100)):NaN};
+const sugerido=(c,l=S.cfg.lucro)=>{const m=mg(l);return m>0?Math.ceil(roundP(c/(m/100))*100-1e-6)/100:NaN};
 const sugeridoA=c=>sugerido(c,S.cfg.lucroAtac);
 const lucroDe=(un,v)=>v>0&&isFinite(un)?((v*(1-(S.cfg.taxas+opPct())/100)-un)/v)*100:NaN;
 const items=()=>[...(fab()?finals().map(r=>({id:r.id,nome:r.nome,k:'Receita',un:calc(r).un,foto:FOT[r.id]})):[]),...(rev()?S.produtos.map(p=>({id:p.id,nome:p.nome,k:'Revenda',un:costP(p),foto:FOT[p.id]})):[]),...(serv()?S.servicos.map(s=>({id:s.id,nome:s.nome,k:'Serviço',un:costS(s),foto:FOT[s.id]})):[])];
@@ -1702,7 +1702,7 @@ function renderSheet(){
     sheetShow(el);document.body.classList.add('lock');return;
   }
   if(k==='aviso'){
-    el.innerHTML=`<div class="box"><h2>Preço atualizado</h2>${D.html}<div class="foot"><button class="btn" data-act="goPreco">Ver preços</button><button class="btn sec" data-act="cancel">Entendi</button></div></div>`;
+    el.innerHTML=`<div class="box"><h2>Preço atualizado</h2>${D.html}<div class="foot">${(D.novos||[]).length?'<button class="btn" data-act="usaNovos">Usar os novos preços</button>':''}<button class="btn ${(D.novos||[]).length?'sec':''}" data-act="goPreco">Ver preços</button><button class="btn sec" data-act="cancel">Entendi</button></div></div>`;
     sheetShow(el);document.body.classList.add('lock');return;
   }
   if(k==='ins')b=`${inp(D.emb?'Nome da embalagem':'Nome do insumo','D.nome',D.nome)}<div class="two">${inp(D.emb?'Quantidade no pacote':'Quantidade da embalagem','D.qtd',D.qtd,'number')}<label>Unidade${unitSel('D.u',D.u)}</label></div>${inp('Preço pago (R$)','D.preco',D.preco,'number')}
@@ -1825,9 +1825,9 @@ function commit(){
   sheet.i>=0?arr[sheet.i]=D:arr.push(D);
   sheet=null;save();
   if(av){
-    const after=belowIds(),all=items(),nw=[...after].filter(id=>!av.before.has(id)).map(id=>all.find(it=>it.id===id).nome),n=usedBy(D.id),up=av.pct>0;
-    const html=`<p>O preço de <b>${esc(av.nome)}</b> ${up?'subiu':'caiu'} <b>${pc(Math.abs(av.pct))}</b>.</p><p class="hint" style="margin:0 0 10px">${n?`${n} ${n>1?'produtos usam':'produto usa'} esse insumo.`:'Nenhum produto usa esse insumo ainda.'}</p>${nw.length?`<div class="warn">Ficaram abaixo da meta de lucro: ${nw.map(esc).join(', ')}.</div>`:(n&&up?'<p class="hint">Nenhum produto saiu da meta.</p>':'')}`;
-    sheet={k:'aviso',i:-1};D={html};
+    const after=belowIds(),all=items(),nw=[...after].filter(id=>!av.before.has(id)).map(id=>all.find(it=>it.id===id)),novos=nw.map(it=>{const o={id:it.id,nome:it.nome},v=S.venda[it.id],a=S.atac[it.id],sv=sugerido(it.un),sa=sugerido(it.un,S.cfg.lucroAtac);if(v>0&&lucroReal(it)<S.cfg.lucro&&sv>v)o.v=sv;if(S.cfg.atac&&a>0&&lucroRealA(it)<S.cfg.lucroAtac&&sa>a)o.a=sa;return o}).filter(o=>o.v||o.a),n=usedBy(D.id),up=av.pct>0;
+    const html=`<p>O preço de <b>${esc(av.nome)}</b> ${up?'subiu':'caiu'} <b>${pc(Math.abs(av.pct))}</b>.</p><p class="hint" style="margin:0 0 10px">${n?`${n} ${n>1?'produtos usam':'produto usa'} esse insumo.`:'Nenhum produto usa esse insumo ainda.'}</p>${nw.length?`<div class="warn">${nw.length>1?'Ficaram':'Ficou'} abaixo da meta de lucro: ${nw.map(it=>esc(it.nome)).join(', ')}.</div>${novos.length?`<p style="margin:12px 0 4px"><b>Para voltar à meta:</b></p>${novos.map(o=>`<div style="padding:6px 0;border-top:1px solid var(--ln)"><b>${esc(o.nome)}</b>${o.v?`<br><span class="mut">de ${fm(S.venda[o.id])} para</span> <b>${fm(o.v)}</b>`:''}${o.a?`<br><span class="mut">atacado: de ${fm(S.atac[o.id])} para</span> <b>${fm(o.a)}</b>`:''}</div>`).join('')}`:''}`:(n&&up?'<p class="hint">Nenhum produto saiu da meta.</p>':'')}`;
+    sheet={k:'aviso',i:-1};D={html,novos};
   }
   renderSheet();render();
 }
@@ -2187,6 +2187,7 @@ document.addEventListener('click',async e=>{
   if(a==='legal'){sheet={k:'legal',i:-1};D={v:b.dataset.v};return renderSheet()}
   if(a==='legalT'){D.v=b.dataset.v;return renderSheet()}
   if(a==='delConta')return delConta();
+  if(a==='usaNovos'){const L=D.novos||[];L.forEach(o=>{if(o.v)S.venda[o.id]=o.v;if(o.a)S.atac[o.id]=o.a});sheet=null;save();renderSheet();render();return toast(L.length>1?'Preços atualizados':'Preço atualizado')}
   if(a==='novo'){sheet={k:'novo',i:-1};D={};return renderSheet()}
   if(a==='ajuda'){document.querySelectorAll(`[data-h="${b.dataset.v}"]`).forEach(x=>x.classList.toggle('hide'));return}
   if(a==='tourGo'){const v=b.dataset.v;
